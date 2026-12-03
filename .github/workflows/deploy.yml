@@ -1,0 +1,31 @@
+name: Publish Release to npmjs
+on:
+  workflow_dispatch:
+
+jobs:
+  publish-npm:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Téléchargement des livrables de la release
+        env:
+            GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+            mkdir dist
+            gh release download ${{ github.event.release.tag_name }} --repo ${{ github.repository }} --dir dist --archive tar.gz
+
+      - name: Unzip des fichiers de release
+        run: |
+          tar -xzf dist/*.tar.gz -C dist --strip-components=1
+          # Nettoyage de l'archive
+          rm dist/*.tar.gz
+
+      - name: Configuration de Node.js
+        uses: actions/setup-node@v5
+        with:
+          node-version: '26'
+          registry-url: 'https://registry.npmjs.org/'
+
+      - name: Publication du package
+        run: npm publish ./dist --access public
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
